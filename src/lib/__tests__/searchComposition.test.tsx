@@ -137,6 +137,31 @@ describe("SearchBar IME composition", () => {
     expect(onClose).toHaveBeenCalledWith(false);
   });
 
+  it("keeps each keyboard-selected result in view without moving input focus", async () => {
+    const { input } = await openSearch();
+    input.focus();
+    const links = screen.getAllByRole("link");
+    const reveal = links.map((link) => {
+      const scrollIntoView = jest.fn();
+      Object.defineProperty(link, "scrollIntoView", { value: scrollIntoView });
+      return scrollIntoView;
+    });
+
+    press(input, { key: "ArrowDown" });
+    press(input, { key: "ArrowDown" });
+    expect(selectedLink()).toBe(links[2]);
+    expect(reveal[2]).toHaveBeenCalledWith({ block: "nearest" });
+
+    press(input, { key: "ArrowUp" });
+    expect(selectedLink()).toBe(links[1]);
+    expect(reveal[1]).toHaveBeenCalledTimes(2);
+    expect(input).toHaveFocus();
+
+    fireEvent.mouseMove(links[0]);
+    expect(selectedLink()).toBe(links[0]);
+    expect(reveal[0]).not.toHaveBeenCalled();
+  });
+
   it.each(["ctrlKey", "metaKey"] as const)("preserves %s+Enter after composition ends", async (modifier) => {
     const { input, onClose } = await openSearch();
     fireEvent.compositionStart(input);

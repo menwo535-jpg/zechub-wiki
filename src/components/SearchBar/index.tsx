@@ -42,6 +42,7 @@ const SearchBar = ({
   const [aiHasUnreadReply, setAiHasUnreadReply] = useState(false);
   const selectedIndexRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const resultRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const ignoreNextDialogCloseRef = useRef(false);
   const lastAutoAskedQueryRef = useRef("");
   selectedIndexRef.current = selectedIndex;
@@ -183,12 +184,12 @@ const SearchBar = ({
     if (mode === "ai") return;
     if (!listToShow.length) return;
 
-    if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      setSelectedIndex((i) => Math.min(i + 1, listToShow.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelectedIndex((i) => Math.max(i - 1, 0));
+      const offset = e.key === "ArrowDown" ? 1 : -1;
+      const nextIndex = Math.max(0, Math.min(selectedIndex + offset, listToShow.length - 1));
+      setSelectedIndex(nextIndex);
+      resultRefs.current[nextIndex]?.scrollIntoView?.({ block: "nearest" });
     } else if (e.key === "Enter") {
       const item = listToShow[selectedIndexRef.current];
       if (item) {
@@ -343,9 +344,10 @@ const SearchBar = ({
                               <li key={result.url}>
                                 <Link
                                   href={result.url}
+                                  ref={(element) => { resultRefs.current[i] = element; }}
                                   data-selected={selected}
                                   onClick={onClose}
-                                  onMouseEnter={() => setSelectedIndex(i)}
+                                  onMouseMove={() => setSelectedIndex(i)}
                                   className="block rounded-xl outline-none transition focus-visible:ring-2 focus-visible:ring-blue-500"
                                 >
                                   <div
